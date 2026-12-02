@@ -1,30 +1,81 @@
-# AGENTS.md
+# Working on ugudlado-profile (for agents)
 
-## Shared agent rules
+ugudlado-profile is the owner's GitHub profile repository (`github.com/ugudlado/ugudlado`): a single `README.md` that GitHub renders at the top of the profile page (bio, links, skills and a table of indie projects). There is no code, build or test. [README.md](README.md) is the product itself.
 
-Add rules only with a real reason behind them (an incident or a deliberate decision); delete rules that stop firing.
+## Commands
+
+| What | Command |
+| --- | --- |
+| Lint | none |
+| Types | none |
+| Tests | none |
+| Build | none |
+| Dev | none (preview the Markdown on GitHub) |
+
+## Read before you change
+
+- **What it is for and its constraints:** [PRODUCT.md](PRODUCT.md).
+- **How it's built:** [docs/architecture.md](docs/architecture.md).
+- **Decisions, upkeep log and known gaps:** [docs/setup-notes.md](docs/setup-notes.md).
+
+## Rules
+
+- There is no CI and nothing to run. Check that Markdown renders and every link resolves before you push.
+- Keep the README factual and current: do not invent employers, dates or metrics, and change the project table only for repos that exist. A private project is listed without a link until it goes public (a TODO comment at the bottom of the README says so).
+- The profile is public: no secrets, private repo details or personal data beyond what is already in the README.
+- Pushing to the default branch (`main`) updates the live profile page at once.
+
+<!-- shared-rules:start v=246e2137 (synced from Hawkeye skills/project-setup/agent-files/shared-rules.md; edit it there) -->
+## Shared rules (every project)
+
+Every repo carries the same copy of this section, so each one works on its own without user-global instructions. Don't edit it here: change the source in Hawkeye (`skills/project-setup/agent-files/shared-rules.md`) and sync it to the repos with `pnpm agent-files`.
 
 ### Memory
 
-- **agentmemory** is the only memory plane (MCP `agentmemory`, hub `https://memory.curiousbots.in`, config in `~/.agentmemory/hub.env`). Durable knowledge goes there via `remember`; past-work questions go through `recall`/`smart-search` FIRST, before grep-archaeology. Recent observations for the same project/topic are the source of truth unless the code has diverged. No per-agent or per-tool memory silos; harness-local memory holds bootstrap pointers only.
-- `memory_save` does NOT derive the project from cwd: pass `project` (the repo's directory name) explicitly; machine-wide knowledge uses no project plus concept tag `global`. Recall project-first, then global.
-- Multi-step work keeps a **scratchpad slot** (`memory_slot_*`) keyed by ticket or `<repo>_<branch>` (`[a-z0-9_]`), shared by every coding agent. Keep its Goal / State / Next steps / Key file paths / Dead ends current. Never delete a slot or save it to memory yourself; the user reviews it.
+- Shared memory is **Basic Memory** (MCP server `basic-memory`, project `memory`), used by Claude Code, Codex, pi and Hermes on every machine, so work can move between agents.
+- Before starting, search it for this repo (`bm_search`, then `bm_read` or `bm_context`). Recent sessions from other agents are there.
+- Save durable facts, decisions and preferences with `bm_write` into `<repo>/notes/` (the git repo's name; a worktree counts as its repo), or `global/notes/` when they aren't tied to one repo. Read first and update an existing note instead of adding a near-duplicate. Session notes are captured automatically; don't write them by hand.
+- Decisions and known gaps about this repo's own setup also go in `docs/setup-notes.md`.
 
-### Orchestration
+### Project docs
 
-- **Tier models by work type.** The main session runs the larger model: planning, design, strategy, thinking partner, conflict-laden merges, subtle bugs, and verifying subagent output (run the checks, read the diff) before committing; it edits nothing beyond one-line fixes. Execution — implementation, tests, exploration, mechanical edits — goes to subagents on a smaller model, the smallest for pure lookup. The spawner picks the model per call; skills never pin one. (2026-09-02/03: top-tier tokens burned on edits.)
-- **Skills, not bespoke agents — for every agent, subagents included.** Each subagent loads one installed skill (`.agents/skills/`: `explorer`, `designer`, `developer`, `systematic-debugging`, `code-reviewer`, `design-reviewer`); no per-agent definitions or persona prompts. Fix a skill gap at its source (per `skills-lock.json`), not in a prompt — local copies are lost on reinstall. Missing one? `npx skills add`; author new only when none fits. (2026-09-15: per-agent formats aren't portable.)
-- **One spawn per dependency chain, not per task.** Independent chains run in parallel.
+Every repo has the same docs, and `AGENTS.md` links them under **Read before you change**:
+
+- `PRODUCT.md`: what the product is, who it's for, what it must and must never do. Product truth; read it before changing behaviour.
+- `docs/architecture.md`: how it's built: layers and where code goes, data flow, storage, integrations, and the decisions behind them.
+- `docs/setup-notes.md`: decisions about tooling, the upkeep log, known gaps.
+- `README.md`: how a person runs it.
+
+When a change alters what one of these says, update it in the same PR. Keep `AGENTS.md` to what an agent needs every session and link the rest.
+
+### How work is done
+
+- A change that ends in a PR follows the `develop` skill. The development skills (`explorer`, `designer`, `design-reviewer`, `developer`, `code-reviewer`, `qa-tester`, `learner`) live in `ugudlado/agent-skills` (`~/code/agent-skills`); improve them there, not in a copy.
+- New projects, setup gaps, security reviews and upkeep (PR triage, green checks, branch cleanup) follow Hawkeye's `skills/project-setup` skill.
+- Keep the main checkout on `main` with no uncommitted changes. Do branch work in a worktree inside the repo's own `.tmp/` folder (`git worktree add .tmp/<slug> -b <branch>`; `.tmp/` is git-ignored). Repo scratch files go in `.tmp/` too.
+- Commit, push, open or merge a PR only when asked. Run the repo's checks (the Commands above) before calling a PR ready; when the repo has no CI, paste the local results in the PR.
+- After a merge, delete the branch locally and on `origin`. When cleaning up, compare a branch's content with `main`: `git branch --merged` misses squash merges.
+- The repo is self-sufficient: the rules, plugins and MCP servers it needs are declared in it (`AGENTS.md`, `.claude/settings.json`, `.mcp.json`), not in user-global config. `AGENTS.md` is the one instruction file every agent reads; there is no `CLAUDE.md`.
+- Skills are installed per repo with `npx skills` and pinned in `skills-lock.json` (committed); `.agents/skills/` and the `.claude/skills/<name>` links are git-ignored. After cloning, and in each new `.tmp/<slug>` worktree (both folders are git-ignored), restore them with `npx -y skills@1.10.0 install -a claude-code codex -y`. Never install skills globally (`-g`).
 
 ### Working rules
 
-- **Don't guess.** State assumptions on ambiguous constraints; verify tooling, versions, APIs and test tooling against docs or the lockfile; when unsure, say so and how to check. Run the thing before claiming done.
-- Before destructive or scope-expanding changes (removing files from git, changing tracked configs, deleting branches), state the rationale and look for a smaller fix.
-- Flag security issues outside the task scope; don't silently fix them.
-- Worktrees go in `.worktrees/<name>`, scratch files in `.tmp/` (both gitignored) — not external dirs or `/tmp`, unless the harness provides its own scratchpad.
-- This repo is self-sufficient: plugins, skills, MCP servers and rules are declared here (`npx skills add`, `.mcp.json`), not in user-global config.
+- When a constraint is ambiguous (units, types, API shape), state your assumption before building.
+- Before a destructive or scope-expanding change (deleting files or branches, changing tracked config), say why and check there isn't a smaller fix.
+- Check versions, libraries and external APIs in their docs or on the web, not from memory. Before planning tests, check the test tooling is actually installed.
+- Secrets are never printed, logged or committed. Keep `.env*` ignored and an `.env.example` instead.
+- Flag a security issue outside the task's scope; don't fix it silently.
+- If you don't know, say so and say how you'd find out.
+- In a sandbox, `gh` and `git push` can fail with a TLS error (`x509: OSStatus -26276`), and tests that bind a local port fail when port binding is blocked. Re-run those outside the sandbox before calling it a bug.
 
 ### Communication
 
-- Short by default, extremely concise when reporting; conclusions first. Don't sugarcoat risks. No cheerleading or filler.
-- Disagree when you have reason and state your confidence. If unclear, ask one focused question.
+- Short by default, conclusions first. No filler. Don't play down technical risk.
+- Disagree when you have a reason, and say how sure you are. When something is unclear, ask one focused question.
+
+### Models
+
+- **Opus drives**: it orchestrates, plans, scopes, integrates and makes the decisions.
+- **Fable reviews**: plans before implementation, and code and PRs before merge.
+- **Smaller models execute**: Sonnet by default, Haiku for mechanical edits, Opus for judgment-heavy execution (cross-cutting refactors, tricky merges, subtle debugging). The driver checks their result (runs the checks, reads the diff) before committing.
+<!-- shared-rules:end -->
