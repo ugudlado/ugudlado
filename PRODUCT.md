@@ -19,9 +19,9 @@ Shows visitors to the owner's GitHub profile who he is (a staff or founding back
 
 ## Must not
 
-- Link to or describe private repositories as if they were public (Valet is listed without a link until it is public).
+- Link to or describe private repositories as if they were public (a private project is listed without a link until it is public).
 - Contain secrets or private details.
 
 ## Not now
 
-- Generated stats cards, badges that need a third-party service, or automation (inferred: none exist today).
+- Generated stats cards, third-party widgets beyond the static shields.io link badges the README already uses, or automation (inferred: none exist today).

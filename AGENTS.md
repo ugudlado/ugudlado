@@ -21,7 +21,7 @@ ugudlado-profile is the owner's GitHub profile repository (`github.com/ugudlado/
 ## Rules
 
 - There is no CI and nothing to run. Check that Markdown renders and every link resolves before you push.
-- Keep the README factual and current: do not invent employers, dates or metrics, and change the project table only for repos that exist. Valet is private, so it is listed without a link until it goes public (a TODO comment at the bottom of the README says so).
+- Keep the README factual and current: do not invent employers, dates or metrics, and change the project table only for repos that exist. A private project is listed without a link until it goes public (a TODO comment at the bottom of the README says so).
 - The profile is public: no secrets, private repo details or personal data beyond what is already in the README.
 - Pushing to the default branch (`main`) updates the live profile page at once.
 
